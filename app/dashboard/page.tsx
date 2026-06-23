@@ -6,43 +6,61 @@ import { doc, getDoc } from "firebase/firestore";
 import { useRouter } from "next/navigation";
 
 export default function Dashboard() {
-  const router = useRouter();
   const [loading, setLoading] = useState(true);
+  const router = useRouter();
 
   useEffect(() => {
-    const check = async () => {
+    const checkUser = async () => {
       const user = auth.currentUser;
 
-      if (!user) return router.push("/login");
+      if (!user) {
+        router.push("/login");
+        return;
+      }
 
-      const snap = await getDoc(doc(db, "users", user.uid));
+      const ref = doc(db, "users", user.uid);
+      const snap = await getDoc(ref);
+
+      if (!snap.exists()) {
+        router.push("/login");
+        return;
+      }
 
       const data = snap.data();
+
+      // 🔴 حماية من undefined
+      if (!data || !data.trialStart) {
+        router.push("/login");
+        return;
+      }
+
+      const subscriptionActive = data?.subscriptionActive === true;
 
       const now = new Date();
       const start = new Date(data.trialStart);
 
-      const diff = (now.getTime() - start.getTime()) / (1000 * 60 * 60);
+      const diffHours =
+        (now.getTime() - start.getTime()) / (1000 * 60 * 60);
 
-      if (diff > 24 && !data.subscriptionActive) {
-        router.push("/subscribe");
+      // ❌ إذا انتهى الوقت وما عندوش اشتراك
+      if (diffHours > 24 && !subscriptionActive) {
+        router.push("/payment");
+        return;
       }
 
       setLoading(false);
     };
 
-    check();
-  }, []);
+    checkUser();
+  }, [router]);
 
-  if (loading) return <p>Loading...</p>;
+  if (loading) {
+    return <p>Loading...</p>;
+  }
 
   return (
-    <div style={{ padding: "40px" }}>
-      <h1>Dashboard Vendeur</h1>
-
-      <button onClick={() => router.push("/seller")}>
-        Ajouter Produit
-      </button>
+    <div>
+      <h1>Dashboard</h1>
     </div>
   );
 }
