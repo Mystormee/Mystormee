@@ -37,7 +37,11 @@ export default function Dashboard() {
       const subscriptionActive = data?.subscriptionActive === true;
 
       const now = new Date();
-      const start = new Date(data.trialStart);
+      if (!data || !data.trialStart) {
+  router.push("/login");
+  return;
+}
+    const start = new Date(data?.trialStart ?? new Date());
 
       const diffHours =
         (now.getTime() - start.getTime()) / (1000 * 60 * 60);
